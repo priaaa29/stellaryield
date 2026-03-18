@@ -1,0 +1,7 @@
+target/
+node_modules/
+.next/
+.env.local
+*.wasm
+.DS_Store
+frontend/.env.local
