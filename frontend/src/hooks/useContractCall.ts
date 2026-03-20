@@ -28,8 +28,8 @@ export function useContractCall(): UseContractCallReturn {
   const execute = useCallback(async (fn: () => Promise<any>) => {
     setState({ status: 'signing', txHash: null, error: null });
     try {
-      setState((s) => ({ ...s, status: 'submitting' }));
       const result = await fn();
+
       setState({ status: 'success', txHash: result?.hash ?? null, error: null });
     } catch (err: any) {
       const message =
