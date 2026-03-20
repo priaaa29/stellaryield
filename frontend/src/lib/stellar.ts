@@ -1,5 +1,5 @@
 import {
-  SorobanRpc,
+  rpc,
   TransactionBuilder,
   BASE_FEE,
   xdr,
@@ -10,7 +10,7 @@ import {
 } from '@stellar/stellar-sdk';
 import { SOROBAN_RPC_URL, NETWORK_PASSPHRASE } from './constants';
 
-export const server = new SorobanRpc.Server(SOROBAN_RPC_URL, {
+export const server = new rpc.Server(SOROBAN_RPC_URL, {
   allowHttp: false,
 });
 
@@ -19,7 +19,7 @@ export async function callContract(
   contractId: string,
   method: string,
   args: xdr.ScVal[]
-): Promise<SorobanRpc.Api.GetTransactionResponse> {
+): Promise<rpc.Api.GetTransactionResponse> {
   const { signTransaction } = await import('@stellar/freighter-api');
 
   const account = await server.getAccount(publicKey);
@@ -35,18 +35,24 @@ export async function callContract(
 
   const simulated = await server.simulateTransaction(tx);
 
-  if (SorobanRpc.Api.isSimulationError(simulated)) {
+  if (rpc.Api.isSimulationError(simulated)) {
     throw new Error(`Simulation failed: ${simulated.error}`);
   }
 
-  const prepared = SorobanRpc.assembleTransaction(tx, simulated).build();
+  if (rpc.Api.isSimulationRestore(simulated)) {
+    throw new Error(
+      'Contract storage has expired on testnet. Please re-deploy the contracts and update your .env.local.'
+    );
+  }
 
-  const signedXdr = await signTransaction(prepared.toXDR(), {
+  const prepared = rpc.assembleTransaction(tx, simulated).build();
+
+  const { signedTxXdr } = await signTransaction(prepared.toXDR(), {
     networkPassphrase: NETWORK_PASSPHRASE,
   });
 
   const signedTx = TransactionBuilder.fromXDR(
-    signedXdr,
+    signedTxXdr,
     NETWORK_PASSPHRASE
   );
 
@@ -57,7 +63,7 @@ export async function callContract(
   }
 
   const txHash = sendResult.hash;
-  let txResult: SorobanRpc.Api.GetTransactionResponse;
+  let txResult: rpc.Api.GetTransactionResponse;
 
   // Poll until confirmed
   for (let i = 0; i < 30; i++) {
@@ -65,7 +71,9 @@ export async function callContract(
     txResult = await server.getTransaction(txHash);
     if (txResult.status !== 'NOT_FOUND') {
       if (txResult.status === 'FAILED') {
-        throw new Error('Transaction failed on-chain');
+        const resultB64 = (txResult as any).resultXdr?.toXDR?.('base64') ?? 'unknown';
+        console.error('Transaction failed on-chain. Result XDR:', resultB64);
+        throw new Error('Transaction failed on-chain. Check the browser console for the result XDR.');
       }
       return txResult;
     }
@@ -91,13 +99,21 @@ export async function queryContract(
     .setTimeout(30)
     .build();
 
-  const simulated = await server.simulateTransaction(tx);
+  let simulated;
+  try {
+    simulated = await server.simulateTransaction(tx);
+  } catch (e: any) {
+    console.error('[queryContract] simulateTransaction threw:', e?.stack ?? e?.message ?? e);
+    throw e;
+  }
 
-  if (SorobanRpc.Api.isSimulationError(simulated)) {
+  if (rpc.Api.isSimulationError(simulated)) {
+    console.error('[queryContract] simulation error:', simulated.error);
     throw new Error(`Query failed: ${simulated.error}`);
   }
 
-  if (!SorobanRpc.Api.isSimulationSuccess(simulated)) {
+  if (!rpc.Api.isSimulationSuccess(simulated)) {
+    console.warn('[queryContract] simulation non-success (restore?):', simulated);
     return undefined;
   }
 
@@ -125,4 +141,3 @@ export function scValToBigInt(val: xdr.ScVal): bigint {
   if (typeof native === 'number') return BigInt(native);
   return 0n;
 }
-
