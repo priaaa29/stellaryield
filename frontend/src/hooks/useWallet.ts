@@ -27,10 +27,10 @@ export function useWallet(): UseWalletReturn {
   useEffect(() => {
     async function checkConnection() {
       try {
-        const { isConnected, getPublicKey } = await import('@stellar/freighter-api');
-        const connected = await isConnected();
+        const { isConnected, getAddress } = await import('@stellar/freighter-api');
+        const { isConnected: connected } = await isConnected();
         if (connected) {
-          const address = await getPublicKey();
+          const { address } = await getAddress();
           if (address) {
             setState({
               publicKey: address,
@@ -50,9 +50,8 @@ export function useWallet(): UseWalletReturn {
   const connect = useCallback(async () => {
     setState((s) => ({ ...s, isConnecting: true, error: null }));
     try {
-      const { requestAccess, getPublicKey } = await import('@stellar/freighter-api');
-      await requestAccess();
-      const address = await getPublicKey();
+      const { requestAccess } = await import('@stellar/freighter-api');
+      const { address } = await requestAccess();
       if (!address) throw new Error('Could not retrieve address');
       setState({
         publicKey: address,
