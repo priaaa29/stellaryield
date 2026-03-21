@@ -1,11 +1,12 @@
 # StellarYield — Multi-Pool Liquidity Vault Protocol on Soroban
 
-A constant-product AMM (Automated Market Maker) and LP vault built on Stellar's Soroban smart contract platform. Users deposit token pairs into liquidity pools, receive LP tokens representing their share, and earn fees from every swap.
+A constant-product AMM (Automated Market Maker) and multi-pool strategy vault built on Stellar's Soroban smart contract platform. Users deposit into a StrategyVault that splits funds across multiple pools via a PoolFactory, earn $YIELD rewards, and interact through a real-time Next.js dashboard.
 
+![CI/CD](https://github.com/priaaa29/stellaryield/actions/workflows/ci.yml/badge.svg)
 ![Soroban](https://img.shields.io/badge/Soroban-Smart%20Contracts-blue)
 ![Rust](https://img.shields.io/badge/Rust-1.77+-orange)
 ![Next.js](https://img.shields.io/badge/Next.js-14-black)
-![Tests](https://img.shields.io/badge/Tests-5%20Passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-31%20Passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 ---
@@ -22,24 +23,35 @@ A constant-product AMM (Automated Market Maker) and LP vault built on Stellar's 
 
 ## 📸 Test Results
 
-7 tests passing:
-
-![Test Results](./frontend/docs/test-screenshot.png)
+**31 tests passing** across 5 contracts (5 crates):
 
 ```
-running 7 tests
-test test::test_pool_initialization ... ok
-test test::test_deposit_mints_lp_shares ... ok
-test test::test_swap_with_fee ... ok
-test test::test_withdraw_proportional ... ok
-test test::test_swap_slippage_protection ... ok
-
-test result: ok. 7 passed; 0 failed; 0 ignored
+test result: ok. 7 passed; 0 failed  (liquidity-pool)
+test result: ok. 0 passed; 0 failed  (lp-token)
+test result: ok. 8 passed; 0 failed  (pool-factory)
+test result: ok. 8 passed; 0 failed  (yield-token)
+test result: ok. 8 passed; 0 failed  (strategy-vault)
 ```
 
 ---
 
 ## 🏗️ Architecture
+
+### Inter-Contract Call Chain (Level 4)
+
+```
+User → StrategyVault.deposit(1000 USDC)
+         │
+         ├── PoolFactory.get_pool(USDC, XLM)  ← inter-contract call
+         │       └── returns pool_A address
+         │
+         ├── PoolFactory.get_pool(USDC, BTC)  ← inter-contract call
+         │       └── returns pool_B address
+         │
+         └── YieldToken.mint(user, reward)    ← inter-contract call
+```
+
+### System Diagram
 
 ```
 ┌──────────────────────────────────────────────┐
@@ -48,10 +60,11 @@ test result: ok. 7 passed; 0 failed; 0 ignored
                    │
 ┌──────────────────▼───────────────────────────┐
 │           Next.js Frontend                   │
-│  ┌─────────────┬────────────┬──────────────┐ │
-│  │  Deposit /  │   Pool     │    Swap      │ │
-│  │  Withdraw   │  Dashboard │  Interface   │ │
-│  └─────────────┴────────────┴──────────────┘ │
+│  ┌──────────┬──────────┬──────────┬────────┐ │
+│  │  Vault   │  Multi-  │  Pool    │ Event  │ │
+│  │  Deposit │  Pool    │  Detail  │ Stream │ │
+│  │  /Claim  │  Dashboard  Page   │        │ │
+│  └──────────┴──────────┴──────────┴────────┘ │
 │       React Query Caching · Tailwind CSS     │
 └──────────────────┬───────────────────────────┘
                    │
@@ -61,13 +74,19 @@ test result: ok. 7 passed; 0 failed; 0 ignored
                    │
 ┌──────────────────▼───────────────────────────┐
 │        Soroban Smart Contracts (Rust)        │
-│  ┌────────────────────┐  ┌─────────────────┐ │
-│  │  LiquidityPool     │  │  LPToken        │ │
-│  │  ─────────────     │  │  ────────       │ │
-│  │  x * y = k AMM     │◄─┤  SEP-41 Token   │ │
-│  │  deposit/withdraw  │  │  mint/burn      │ │
-│  │  swap with fees    │  │  transfer       │ │
-│  └────────────────────┘  └─────────────────┘ │
+│  ┌────────────┐  ┌──────────┐  ┌──────────┐ │
+│  │PoolFactory │  │Strategy  │  │YieldToken│ │
+│  │ ─────────  │  │Vault     │  │ ($YIELD) │ │
+│  │ deploys &  │◄─┤ splits   │─►│ minted   │ │
+│  │ registers  │  │ deposits │  │ on       │ │
+│  │ pools      │  │ across   │  │ deposit  │ │
+│  └──────┬─────┘  │ pools    │  └──────────┘ │
+│         │        └──────────┘               │
+│  ┌──────▼─────┐  ┌──────────┐               │
+│  │Liquidity   │  │ LPToken  │               │
+│  │Pool (AMM)  │◄─┤ SEP-41   │               │
+│  │ x*y=k      │  │ mint/burn│               │
+│  └────────────┘  └──────────┘               │
 └──────────────────────────────────────────────┘
 ```
 
@@ -81,18 +100,30 @@ test result: ok. 7 passed; 0 failed; 0 ignored
 | **LP Token** | `CCCCGE7RE2IEQ6CRVHCCENWPWKVG4U6NFCTANMLVVWWH2MJYGJOUUM5M` |
 | **Token A (USDC)** | `CBVQFR5YF5KNM26JVOYIEGPC6NN3VPS2M7QS7GM2PBJ7G32DXEEKFA2V` |
 | **Token B (XLM)** | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` |
+| **PoolFactory** | _deploy with `scripts/deploy-all.sh`_ |
+| **StrategyVault** | _deploy with `scripts/deploy-all.sh`_ |
+| **YieldToken ($YIELD)** | _deploy with `scripts/deploy-all.sh`_ |
 
 ---
 
 ## ✨ Features
 
+### Level 3 (AMM Core)
 - **Constant Product AMM** — `x * y = k` swap formula with configurable fee (default 0.3%)
 - **LP Token (SEP-41)** — Fungible token minted on deposit, burned on withdraw, representing pool share
 - **Deposit & Withdraw** — Add liquidity with token pairs, remove by burning LP tokens
 - **Swap with Slippage Protection** — Real-time quotes, price impact display, configurable slippage tolerance
-- **Live Pool Dashboard** — TVL, reserves, price ratio, your share percentage, auto-refreshing every 10s
-- **Freighter Wallet Integration** — Connect, sign transactions, auto-reconnect on page reload
-- **Transaction Feedback** — Step-by-step status: signing → submitting → confirming → success/error
+
+### Level 4 (Multi-Pool Vault)
+- **PoolFactory** — Deploys new LiquidityPool + LPToken pairs on-chain, maintains a registry of all pools
+- **StrategyVault** — Single-asset deposit split across multiple pools based on configurable weights (e.g. 60/40)
+- **YieldToken ($YIELD)** — SEP-41 reward token minted by the vault to depositors; supply-capped at 1B tokens
+- **Inter-Contract Call Chain** — Vault → Factory.get_pool → YieldToken.mint (3-contract invocation chain)
+- **Multi-Pool Dashboard** — Responsive card grid showing all factory-registered pools with TVL and fee info
+- **Vault Page** — Deposit/withdraw with real-time allocation preview, $YIELD claim card
+- **Event Stream** — Live Soroban event feed showing recent deposit/swap/withdraw activity
+- **CI/CD Pipeline** — GitHub Actions: `cargo test` + `next build` + `eslint` + auto-deploy to Vercel
+- **Mobile Responsive** — Tailwind breakpoints (sm/md/lg) across all components
 
 ---
 
@@ -145,12 +176,19 @@ Expected output: 5 tests passing (pool init, deposit, swap, withdraw, slippage p
 
 ### 4. Deploy contracts to testnet
 
+**Deploy all 5 contracts at once (Level 4):**
 ```bash
-chmod +x scripts/deploy.sh
-./scripts/deploy.sh
+chmod +x scripts/deploy-all.sh
+SOURCE_ACCOUNT=<your-testnet-secret-key> ./scripts/deploy-all.sh
 ```
 
-This deploys both contracts and prints the contract addresses. Copy them into `frontend/.env.local`.
+This builds all WASMs, deploys PoolFactory, StrategyVault, and YieldToken, creates initial pools, and prints all contract addresses to copy into `frontend/.env.local`.
+
+**Or deploy just the Level 3 contracts:**
+```bash
+chmod +x scripts/deploy.sh
+SOURCE_ACCOUNT=<your-testnet-secret-key> ./scripts/deploy.sh
+```
 
 ### 5. Run frontend locally
 
@@ -176,41 +214,44 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ```
 stellaryield/
-├── Cargo.toml                        # Workspace root
+├── Cargo.toml                        # Workspace (5 contracts)
+├── .github/workflows/ci.yml          # CI/CD: test + build + deploy
 ├── contracts/
-│   ├── liquidity-pool/
-│   │   ├── Cargo.toml
-│   │   └── src/
-│   │       ├── lib.rs                # LiquidityPool AMM contract
-│   │       └── test.rs               # 5 integration tests
-│   └── lp-token/
-│       ├── Cargo.toml
-│       └── src/
-│           └── lib.rs                # SEP-41 LP token contract
+│   ├── liquidity-pool/               # AMM contract (x*y=k)
+│   │   └── src/{lib.rs, test.rs}    # 7 tests
+│   ├── lp-token/                     # SEP-41 LP share token
+│   │   └── src/lib.rs
+│   ├── pool-factory/                 # Deploys pools, registry  [NEW]
+│   │   └── src/{lib.rs, test.rs}    # 8 tests
+│   ├── strategy-vault/               # Multi-pool deposit vault [NEW]
+│   │   └── src/{lib.rs, test.rs}    # 8 tests
+│   └── yield-token/                  # $YIELD reward token      [NEW]
+│       └── src/{lib.rs, test.rs}    # 8 tests
 ├── frontend/
-│   ├── package.json
 │   ├── src/
-│   │   ├── app/                      # Next.js pages + layout
-│   │   ├── components/               # UI components
-│   │   │   ├── ConnectWallet.tsx
-│   │   │   ├── PoolDashboard.tsx
-│   │   │   ├── DepositForm.tsx
-│   │   │   ├── WithdrawForm.tsx
-│   │   │   ├── SwapForm.tsx
-│   │   │   └── TransactionStatus.tsx
-│   │   ├── hooks/                    # React hooks
-│   │   │   ├── useWallet.ts
-│   │   │   ├── usePoolState.ts
-│   │   │   └── useContractCall.ts
-│   │   └── lib/                      # Soroban integration
-│   │       ├── stellar.ts
-│   │       ├── contracts.ts
-│   │       └── constants.ts
+│   │   ├── app/
+│   │   │   ├── page.tsx              # Home: pools + vault overview
+│   │   │   ├── vault/page.tsx        # Vault deposit/withdraw/claim
+│   │   │   └── pool/[id]/page.tsx    # Individual pool detail
+│   │   ├── components/
+│   │   │   ├── MultiPoolDashboard.tsx  [NEW]
+│   │   │   ├── VaultDeposit.tsx        [NEW]
+│   │   │   ├── VaultWithdraw.tsx       [NEW]
+│   │   │   ├── YieldClaimCard.tsx      [NEW]
+│   │   │   ├── EventStream.tsx         [NEW]
+│   │   │   ├── PoolCard.tsx            [NEW]
+│   │   │   └── AllocationBar.tsx       [NEW]
+│   │   ├── hooks/
+│   │   │   ├── useAllPools.ts          [NEW]
+│   │   │   ├── useVaultState.ts        [NEW]
+│   │   │   ├── useYieldBalance.ts      [NEW]
+│   │   │   └── useEventStream.ts       [NEW]
+│   │   └── lib/
+│   │       ├── contracts.ts          # +factory/vault/yield calls
+│   │       └── events.ts             # Soroban event polling [NEW]
 ├── scripts/
-│   ├── deploy.sh                     # Contract deployment
-│   └── setup-tokens.sh               # Test token setup
-├── docs/
-│   └── test-results.png              # Test output screenshot
+│   ├── deploy.sh                     # Level 3 deployment
+│   └── deploy-all.sh                 # Level 4: all 5 contracts [NEW]
 └── README.md
 ```
 
