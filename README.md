@@ -27,14 +27,14 @@ A constant-product AMM (Automated Market Maker) and LP vault built on Stellar's 
 ![Test Results](./frontend/docs/test-screenshot.png)
 
 ```
-running 5 tests
+running 7 tests
 test test::test_pool_initialization ... ok
 test test::test_deposit_mints_lp_shares ... ok
 test test::test_swap_with_fee ... ok
 test test::test_withdraw_proportional ... ok
 test test::test_swap_slippage_protection ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored
+test result: ok. 7 passed; 0 failed; 0 ignored
 ```
 
 ---
