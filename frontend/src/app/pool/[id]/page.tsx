@@ -1,6 +1,5 @@
 'use client';
 
-import { use } from 'react';
 import Link from 'next/link';
 import ConnectWallet from '@/components/ConnectWallet';
 import DepositForm from '@/components/DepositForm';
@@ -32,11 +31,11 @@ function shortAddr(addr: string) {
 }
 
 interface PoolPageProps {
-  params: Promise<{ id: string }>;
+  params: { id: string };
 }
 
 export default function PoolPage({ params }: PoolPageProps) {
-  const { id } = use(params);
+  const { id } = params;
   const { isConnected } = useWalletContext();
 
   return (
