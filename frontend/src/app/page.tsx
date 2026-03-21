@@ -1,12 +1,15 @@
 'use client';
 
+import Link from 'next/link';
 import ConnectWallet from '@/components/ConnectWallet';
 import PoolDashboard from '@/components/PoolDashboard';
 import DepositForm from '@/components/DepositForm';
 import WithdrawForm from '@/components/WithdrawForm';
 import SwapForm from '@/components/SwapForm';
+import MultiPoolDashboard from '@/components/MultiPoolDashboard';
+import EventStream from '@/components/EventStream';
 import { useWalletContext } from '@/components/Providers';
-import { TOKEN_A_SYMBOL, TOKEN_B_SYMBOL } from '@/lib/constants';
+import { TOKEN_A_SYMBOL, TOKEN_B_SYMBOL, POOL_CONTRACT_ID } from '@/lib/constants';
 
 function Logo() {
   return (
@@ -55,7 +58,20 @@ export default function Home() {
       {/* ── Header ─────────────────────────────────────────── */}
       <header className="border-b border-surface-800 bg-surface-950/90 backdrop-blur-md sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
-          <Logo />
+          <div className="flex items-center gap-6">
+            <Logo />
+            <nav className="hidden sm:flex items-center gap-4">
+              <span className="font-mono text-xs text-stellar-400 uppercase tracking-widest border-b border-stellar-400 pb-px">
+                Pool
+              </span>
+              <Link
+                href="/vault"
+                className="font-mono text-xs text-surface-500 hover:text-surface-200 transition-colors uppercase tracking-widest"
+              >
+                Vault
+              </Link>
+            </nav>
+          </div>
           <div className="flex items-center gap-5">
             <span className="hidden sm:flex items-center gap-1.5 font-mono text-xs text-surface-600 uppercase tracking-widest">
               <span className="w-1.5 h-1.5 rounded-full bg-stellar-500 animate-pulse" />
@@ -128,6 +144,22 @@ export default function Home() {
               </div>
             </div>
           )}
+        </section>
+
+        {/* ── All Pools ────────────────────────────────────── */}
+        <section
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-surface-800 animate-in"
+          style={{ animationDelay: '220ms' }}
+        >
+          <MultiPoolDashboard />
+        </section>
+
+        {/* ── Event Stream ─────────────────────────────────── */}
+        <section
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 animate-in"
+          style={{ animationDelay: '280ms' }}
+        >
+          <EventStream contractIds={[POOL_CONTRACT_ID]} title="Pool Events" />
         </section>
 
       </main>
