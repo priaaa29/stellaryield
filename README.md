@@ -27,38 +27,6 @@ A vault-based AMM protocol on Stellar's Soroban smart contract platform. Users d
 
 ![Test Results](./frontend/docs/test-reults.png)
 
-```
-running 18 tests
-
-# LiquidityPool (5)
-test liquidity_pool::test::test_pool_initialization ... ok
-test liquidity_pool::test::test_deposit_mints_lp_shares ... ok
-test liquidity_pool::test::test_swap_with_fee ... ok
-test liquidity_pool::test::test_withdraw_proportional ... ok
-test liquidity_pool::test::test_swap_slippage_protection ... ok
-
-# PoolFactory (4)
-test pool_factory::test::test_factory_creates_pool ... ok
-test pool_factory::test::test_factory_registry ... ok
-test pool_factory::test::test_factory_prevents_duplicate_pairs ... ok
-test pool_factory::test::test_factory_multiple_pools ... ok
-
-# StrategyVault (5)
-test strategy_vault::test::test_vault_deposit_splits_allocation ... ok
-test strategy_vault::test::test_vault_inter_contract_calls ... ok
-test strategy_vault::test::test_vault_yield_distribution ... ok
-test strategy_vault::test::test_vault_withdraw ... ok
-test strategy_vault::test::test_vault_allocation_config ... ok
-
-# YieldToken (4)
-test yield_token::test::test_yield_mint_by_authorized_minter ... ok
-test yield_token::test::test_yield_max_supply_cap ... ok
-test yield_token::test::test_yield_sep41_compliance ... ok
-test yield_token::test::test_yield_unauthorized_mint_fails ... ok
-
-test result: ok. 18 passed; 0 failed; 0 ignored
-```
-
 ---
 
 ## 🏗️ Architecture
