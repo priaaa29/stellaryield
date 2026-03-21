@@ -210,6 +210,7 @@ export async function getVaultAllocations(): Promise<AllocationEntry[]> {
 }
 
 export async function vaultDeposit(publicKey: string, amount: bigint): Promise<TxResult> {
+  if (VAULT_CONTRACT_ID === 'placeholder') throw new Error('Vault contract not deployed yet');
   const result = await callContract(publicKey, VAULT_CONTRACT_ID, 'deposit', [
     addressScVal(publicKey),
     i128ScVal(amount),
@@ -218,6 +219,7 @@ export async function vaultDeposit(publicKey: string, amount: bigint): Promise<T
 }
 
 export async function vaultWithdraw(publicKey: string, amount: bigint): Promise<TxResult> {
+  if (VAULT_CONTRACT_ID === 'placeholder') throw new Error('Vault contract not deployed yet');
   const result = await callContract(publicKey, VAULT_CONTRACT_ID, 'withdraw', [
     addressScVal(publicKey),
     i128ScVal(amount),
@@ -226,6 +228,7 @@ export async function vaultWithdraw(publicKey: string, amount: bigint): Promise<
 }
 
 export async function vaultClaimYield(publicKey: string): Promise<TxResult> {
+  if (VAULT_CONTRACT_ID === 'placeholder') throw new Error('Vault contract not deployed yet');
   const result = await callContract(publicKey, VAULT_CONTRACT_ID, 'claim_yield', [
     addressScVal(publicKey),
   ]);
