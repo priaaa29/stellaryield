@@ -3,6 +3,9 @@ resolver = "2"
 members = [
     "contracts/liquidity-pool",
     "contracts/lp-token",
+    "contracts/pool-factory",
+    "contracts/yield-token",
+    "contracts/strategy-vault",
 ]
 
 [workspace.dependencies]
