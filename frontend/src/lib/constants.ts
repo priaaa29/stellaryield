@@ -9,3 +9,6 @@ export const TOKEN_B_SYMBOL = (process.env.NEXT_PUBLIC_TOKEN_B_SYMBOL || 'XLM').
 export const DECIMALS = 7;
 export const SCALE = BigInt(10 ** DECIMALS);
 export const STELLAR_EXPERT_URL = 'https://stellar.expert/explorer/testnet';
+export const FACTORY_CONTRACT_ID = process.env.NEXT_PUBLIC_FACTORY_CONTRACT_ID || 'placeholder';
+export const VAULT_CONTRACT_ID = process.env.NEXT_PUBLIC_VAULT_CONTRACT_ID || 'placeholder';
+export const YIELD_TOKEN_CONTRACT_ID = process.env.NEXT_PUBLIC_YIELD_TOKEN_CONTRACT_ID || 'placeholder';

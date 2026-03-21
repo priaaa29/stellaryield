@@ -8,6 +8,9 @@ import {
   POOL_CONTRACT_ID,
   TOKEN_A_CONTRACT_ID,
   TOKEN_B_CONTRACT_ID,
+  FACTORY_CONTRACT_ID,
+  VAULT_CONTRACT_ID,
+  YIELD_TOKEN_CONTRACT_ID,
 } from './constants';
 
 export interface PoolState {
@@ -119,4 +122,126 @@ export async function swap(
     i128ScVal(minOut),
   ]);
   return { hash: (result as any).hash || '', status: result.status };
+}
+
+// ── Factory functions ────────────────────────────────────────────────────────
+
+export interface PoolInfo {
+  poolAddress: string;
+  lpToken: string;
+  tokenA: string;
+  tokenB: string;
+  feeBps: number;
+  index: number;
+}
+
+export async function getAllPools(): Promise<PoolInfo[]> {
+  if (FACTORY_CONTRACT_ID === 'placeholder') return [];
+  try {
+    const result = await queryContract(FACTORY_CONTRACT_ID, 'get_all_pools');
+    if (!result) return [];
+    const native = scValToNative(result);
+    if (!Array.isArray(native)) return [];
+    return native.map((item: any, idx: number): PoolInfo => ({
+      poolAddress: item.pool_address ?? item[0] ?? '',
+      lpToken: item.lp_token ?? item[1] ?? '',
+      tokenA: item.token_a ?? item[2] ?? '',
+      tokenB: item.token_b ?? item[3] ?? '',
+      feeBps: Number(item.fee_bps ?? item[4] ?? 30),
+      index: idx,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+// ── Vault functions ──────────────────────────────────────────────────────────
+
+export interface VaultState {
+  totalDeposited: bigint;
+  userDeposit: bigint;
+  pendingYield: bigint;
+}
+
+export interface AllocationEntry {
+  pairedToken: string;
+  weightBps: number;
+}
+
+export async function getVaultState(userAddress?: string): Promise<VaultState> {
+  if (VAULT_CONTRACT_ID === 'placeholder') {
+    return { totalDeposited: 0n, userDeposit: 0n, pendingYield: 0n };
+  }
+  try {
+    const [totalResult, userResult, yieldResult] = await Promise.all([
+      queryContract(VAULT_CONTRACT_ID, 'get_total_deposited'),
+      userAddress
+        ? queryContract(VAULT_CONTRACT_ID, 'get_user_deposit', [addressScVal(userAddress)])
+        : Promise.resolve(undefined),
+      userAddress
+        ? queryContract(VAULT_CONTRACT_ID, 'get_pending_yield', [addressScVal(userAddress)])
+        : Promise.resolve(undefined),
+    ]);
+
+    return {
+      totalDeposited: totalResult ? scValToBigInt(totalResult) : 0n,
+      userDeposit: userResult ? scValToBigInt(userResult) : 0n,
+      pendingYield: yieldResult ? scValToBigInt(yieldResult) : 0n,
+    };
+  } catch {
+    return { totalDeposited: 0n, userDeposit: 0n, pendingYield: 0n };
+  }
+}
+
+export async function getVaultAllocations(): Promise<AllocationEntry[]> {
+  if (VAULT_CONTRACT_ID === 'placeholder') return [];
+  try {
+    const result = await queryContract(VAULT_CONTRACT_ID, 'get_allocations');
+    if (!result) return [];
+    const native = scValToNative(result);
+    if (!Array.isArray(native)) return [];
+    return native.map((item: any): AllocationEntry => ({
+      pairedToken: item.paired_token ?? item[0] ?? '',
+      weightBps: Number(item.weight_bps ?? item[1] ?? 0),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+export async function vaultDeposit(publicKey: string, amount: bigint): Promise<TxResult> {
+  const result = await callContract(publicKey, VAULT_CONTRACT_ID, 'deposit', [
+    addressScVal(publicKey),
+    i128ScVal(amount),
+  ]);
+  return { hash: (result as any).hash || '', status: result.status };
+}
+
+export async function vaultWithdraw(publicKey: string, amount: bigint): Promise<TxResult> {
+  const result = await callContract(publicKey, VAULT_CONTRACT_ID, 'withdraw', [
+    addressScVal(publicKey),
+    i128ScVal(amount),
+  ]);
+  return { hash: (result as any).hash || '', status: result.status };
+}
+
+export async function vaultClaimYield(publicKey: string): Promise<TxResult> {
+  const result = await callContract(publicKey, VAULT_CONTRACT_ID, 'claim_yield', [
+    addressScVal(publicKey),
+  ]);
+  return { hash: (result as any).hash || '', status: result.status };
+}
+
+// ── Yield token functions ────────────────────────────────────────────────────
+
+export async function getYieldBalance(address: string): Promise<bigint> {
+  if (YIELD_TOKEN_CONTRACT_ID === 'placeholder') return 0n;
+  try {
+    const result = await queryContract(YIELD_TOKEN_CONTRACT_ID, 'balance', [
+      addressScVal(address),
+    ]);
+    return result ? scValToBigInt(result) : 0n;
+  } catch {
+    return 0n;
+  }
 }
