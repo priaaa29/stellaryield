@@ -22,7 +22,7 @@ A constant-product AMM (Automated Market Maker) and LP vault built on Stellar's 
 
 ## 📸 Test Results
 
-5 tests passing:
+7 tests passing:
 
 ![Test Results](./frontend/docs/test-screenshot.png)
 
