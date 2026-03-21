@@ -15,8 +15,8 @@ A vault-based AMM protocol on Stellar's Soroban smart contract platform. Users d
 
 | Resource | Link |
 |----------|------|
-| **Live Demo** | [https://frontend-eight-sand-22.vercel.app/](https://frontend-eight-sand-22.vercel.app/) |
-| **Demo Video (1 min)** | [Watch on Google Drive](https://drive.google.com/file/d/1fknssN__5T2ERVdYzJ88u-yrPvyQXj5O/view?usp=drive_link) |
+| **Live Demo** | [https://stellar-yield-29.vercel.app](https://stellar-yield-29.vercel.app) |
+| **Demo Video (1 min)** | [Watch on Google Drive](https://drive.google.com/file/d/1_oLwf9ZptDwX04_r9jURiViWWSaZeFom/view?usp=drive_link) |
 | **GitHub Repo** | [https://github.com/priaaa29/stellaryield](https://github.com/priaaa29/stellaryield) |
 
 ---
@@ -25,7 +25,7 @@ A vault-based AMM protocol on Stellar's Soroban smart contract platform. Users d
 
 18 tests passing across 5 contracts:
 
-![Test Results](./docs/test-results.png)
+![Test Results](./frontend/docs/test-reults.png)
 
 ```
 running 18 tests
@@ -300,7 +300,7 @@ stellaryield/
 
 ### AMM Formula
 
-The pool uses `x × y = k`. Swap output: `out = reserve_out × in_after_fee / (reserve_in + in_after_fee)`. Fee: 0.3% (30 bps). Fees stay in the pool, benefiting LP holders.
+The pool uses the constant product formula `x × y = k`. When a user swaps, the output is calculated as: `out = reserve_out × in_after_fee / (reserve_in + in_after_fee)`. A 0.3% fee (30 bps) is deducted from every swap and stays in the pool, benefiting LP holders.
 
 ### Strategy Vault
 
@@ -315,8 +315,8 @@ Users deposit a single asset (USDC). The vault splits it across multiple pools u
 
 ### LP Share Calculation
 
-- First deposit: `shares = √(amount_A × amount_B)`
-- Subsequent: `shares = min(amtA × total / resA, amtB × total / resB)`
+- First deposit: `shares = √(amount_A × amount_B)` (geometric mean)
+- Subsequent deposits: `shares = min(amtA × total / resA, amtB × total / resB)`
 
 ---
 
@@ -389,7 +389,7 @@ GitHub Actions runs on every push to `main`:
 
 Tested at all Tailwind breakpoints (sm/md/lg):
 
-![Mobile Screenshot](./docs/mobile-screenshot.png)
+![Mobile Screenshot](./frontend/docs/mobile-screenshot.PNG)
 
 ---
 
