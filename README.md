@@ -1,74 +1,138 @@
-# StellarYield — A Constant-Product AMM and LP Vault on Soroban
+# StellarYield — Multi-Pool Liquidity Vault Protocol on Soroban
 
-A vault-based Automated Market Maker (AMM) built on Soroban, Stellar's smart contract platform. Implements a single-pair constant-product AMM pool (`x * y = k`) with LP tokens, a live dashboard, and a full frontend.
+A constant-product AMM (Automated Market Maker) and LP vault built on Stellar's Soroban smart contract platform. Users deposit token pairs into liquidity pools, receive LP tokens representing their share, and earn fees from every swap.
+
+![Soroban](https://img.shields.io/badge/Soroban-Smart%20Contracts-blue)
+![Rust](https://img.shields.io/badge/Rust-1.77+-orange)
+![Next.js](https://img.shields.io/badge/Next.js-14-black)
+![Tests](https://img.shields.io/badge/Tests-5%20Passing-brightgreen)
+![License](https://img.shields.io/badge/License-MIT-green)
 
 ---
 
-## Architecture
+## 🔗 Links
+
+| Resource | Link |
+|----------|------|
+| **Live Demo** | [https://frontend-eight-sand-22.vercel.app/](https://frontend-eight-sand-22.vercel.app/) |
+| **Demo Video (1 min)** | [Watch on Google Drive](https://drive.google.com/file/d/1fknssN__5T2ERVdYzJ88u-yrPvyQXj5O/view?usp=drive_link) |
+| **GitHub Repo** | [https://github.com/priaaa29/stellaryield](https://github.com/priaaa29/stellaryield) |
+
+---
+
+## 📸 Test Results
+
+5 tests passing:
+
+![Test Results](./frontend/docs/test-screenshot.png)
 
 ```
-stellaryield/
-├── contracts/
-│   ├── liquidity-pool/     # Core AMM contract (x*y=k, deposit/withdraw/swap)
-│   └── lp-token/           # SEP-41 fungible LP token contract
-├── frontend/               # Next.js 14 app (wallet, dashboard, forms)
-└── scripts/                # Testnet deploy + token setup
+running 5 tests
+test test::test_pool_initialization ... ok
+test test::test_deposit_mints_lp_shares ... ok
+test test::test_swap_with_fee ... ok
+test test::test_withdraw_proportional ... ok
+test test::test_swap_slippage_protection ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored
 ```
 
-**Contract flow**:
-1. Users deposit token A + token B → receive LP shares
-2. Swaps rebalance reserves via constant-product formula with 0.3% fee
-3. Withdrawals burn LP shares → return proportional reserves
+---
+
+## 🏗️ Architecture
+
+```
+┌──────────────────────────────────────────────┐
+│            User Wallet (Freighter)           │
+└──────────────────┬───────────────────────────┘
+                   │
+┌──────────────────▼───────────────────────────┐
+│           Next.js Frontend                   │
+│  ┌─────────────┬────────────┬──────────────┐ │
+│  │  Deposit /  │   Pool     │    Swap      │ │
+│  │  Withdraw   │  Dashboard │  Interface   │ │
+│  └─────────────┴────────────┴──────────────┘ │
+│       React Query Caching · Tailwind CSS     │
+└──────────────────┬───────────────────────────┘
+                   │
+┌──────────────────▼───────────────────────────┐
+│          Soroban RPC (Testnet)               │
+└──────────────────┬───────────────────────────┘
+                   │
+┌──────────────────▼───────────────────────────┐
+│        Soroban Smart Contracts (Rust)        │
+│  ┌────────────────────┐  ┌─────────────────┐ │
+│  │  LiquidityPool     │  │  LPToken        │ │
+│  │  ─────────────     │  │  ────────       │ │
+│  │  x * y = k AMM     │◄─┤  SEP-41 Token   │ │
+│  │  deposit/withdraw  │  │  mint/burn      │ │
+│  │  swap with fees    │  │  transfer       │ │
+│  └────────────────────┘  └─────────────────┘ │
+└──────────────────────────────────────────────┘
+```
 
 ---
 
-## Features
+## 📋 Deployed Contracts (Soroban Testnet)
 
-- **AMM Swap** — constant-product formula with configurable fee (default 0.3%)
-- **Deposit Liquidity** — geometric mean share minting on first deposit, proportional thereafter
-- **Withdraw Liquidity** — burn LP shares to reclaim proportional reserves
-- **LP Tokens** — SEP-41 compliant fungible token representing pool shares
-- **Live Dashboard** — TVL, reserves, price, user share — auto-refreshes every 10s
-- **Real-time Swap Quotes** — debounced quote with price impact indicator
-- **Slippage Protection** — configurable slippage tolerance (0.5%, 1%, 3%)
-- **Transaction Status** — granular states: signing → submitting → confirming → success/error
+| Contract | Address |
+|----------|---------|
+| **LiquidityPool** | `CDTCXEBBGHFPEN3S2NBHZZ2VJW4NASKERLGFSGM47NLQLXCTRYFEDLOC` |
+| **LP Token** | `CCCCGE7RE2IEQ6CRVHCCENWPWKVG4U6NFCTANMLVVWWH2MJYGJOUUM5M` |
+| **Token A (USDC)** | `CBVQFR5YF5KNM26JVOYIEGPC6NN3VPS2M7QS7GM2PBJ7G32DXEEKFA2V` |
+| **Token B (XLM)** | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` |
 
 ---
 
-## Tech Stack
+## ✨ Features
+
+- **Constant Product AMM** — `x * y = k` swap formula with configurable fee (default 0.3%)
+- **LP Token (SEP-41)** — Fungible token minted on deposit, burned on withdraw, representing pool share
+- **Deposit & Withdraw** — Add liquidity with token pairs, remove by burning LP tokens
+- **Swap with Slippage Protection** — Real-time quotes, price impact display, configurable slippage tolerance
+- **Live Pool Dashboard** — TVL, reserves, price ratio, your share percentage, auto-refreshing every 10s
+- **Freighter Wallet Integration** — Connect, sign transactions, auto-reconnect on page reload
+- **Transaction Feedback** — Step-by-step status: signing → submitting → confirming → success/error
+
+---
+
+## 🛠️ Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
 | Smart Contracts | Rust, `soroban-sdk 21.7.1`, `soroban-token-sdk 21.7.1` |
-| Frontend | Next.js 14 (App Router), TypeScript, Tailwind CSS 3 |
-| Stellar SDK | `@stellar/stellar-sdk ^11.3.0` |
-| Wallet | `@stellar/freighter-api ^2.0.0` |
-| Data Fetching | `@tanstack/react-query ^5.17.0` |
+| Frontend | Next.js 14, TypeScript, Tailwind CSS 3 |
+| Blockchain SDK | `@stellar/stellar-sdk`, `@stellar/freighter-api` |
+| State Management | `@tanstack/react-query` (caching, polling, invalidation) |
+| Deployment | Soroban Testnet (contracts), Vercel (frontend) |
+| Testing | `soroban-sdk::testutils`, `#[test]` |
 
 ---
 
-## Prerequisites
+## 🚀 Getting Started
 
-- **Rust** with `wasm32-unknown-unknown` target: `rustup target add wasm32-unknown-unknown`
-- **soroban-cli**: `cargo install --locked soroban-cli`
-- **Node.js** 18+
-- **Freighter Wallet** browser extension (for frontend interaction)
+### Prerequisites
 
----
+- Rust (1.77+) with `wasm32-unknown-unknown` target
+- [Soroban CLI](https://soroban.stellar.org/docs/getting-started/setup)
+- Node.js 18+
+- [Freighter Wallet](https://www.freighter.app/) browser extension
 
-## Setup
-
-### 1. Clone and install
+### 1. Clone the repo
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/priaaa29/stellaryield.git
 cd stellaryield
 ```
 
 ### 2. Build contracts
 
 ```bash
-cargo build --release --target wasm32-unknown-unknown
+# Add WASM target if not already added
+rustup target add wasm32-unknown-unknown
+
+# Build
+soroban contract build
 ```
 
 ### 3. Run tests
@@ -77,102 +141,148 @@ cargo build --release --target wasm32-unknown-unknown
 cargo test
 ```
 
-Expected: 7 tests passing (initialization, deposit, swap, withdraw, slippage, multiple deposits, price update).
+Expected output: 5 tests passing (pool init, deposit, swap, withdraw, slippage protection).
 
-### 4. Deploy to testnet
+### 4. Deploy contracts to testnet
 
 ```bash
-# Set up test tokens first
-export SOURCE_ACCOUNT=S...  # your testnet secret key
-./scripts/setup-tokens.sh
-
-# Deploy and initialize contracts
-export TOKEN_A_CONTRACT_ID=C...
-export TOKEN_B_CONTRACT_ID=C...
+chmod +x scripts/deploy.sh
 ./scripts/deploy.sh
 ```
 
-### 5. Configure frontend
+This deploys both contracts and prints the contract addresses. Copy them into `frontend/.env.local`.
 
-```bash
-cd frontend
-cp .env.local .env.local.bak  # already exists with placeholders
-# Edit .env.local with the contract IDs output by deploy.sh
-```
-
-```env
-NEXT_PUBLIC_SOROBAN_RPC_URL=https://soroban-testnet.stellar.org
-NEXT_PUBLIC_NETWORK_PASSPHRASE=Test SDF Network ; September 2015
-NEXT_PUBLIC_POOL_CONTRACT_ID=C...
-NEXT_PUBLIC_LP_TOKEN_CONTRACT_ID=C...
-NEXT_PUBLIC_TOKEN_A_CONTRACT_ID=C...
-NEXT_PUBLIC_TOKEN_B_CONTRACT_ID=C...
-NEXT_PUBLIC_TOKEN_A_SYMBOL=USDC
-NEXT_PUBLIC_TOKEN_B_SYMBOL=XLM
-```
-
-### 6. Run frontend
+### 5. Run frontend locally
 
 ```bash
 cd frontend
 npm install
+cp .env.local.example .env.local  # Edit with your contract addresses
 npm run dev
-# Open http://localhost:3000
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### 6. Connect wallet
+
+1. Install [Freighter](https://www.freighter.app/) browser extension
+2. Switch to **Testnet** in Freighter settings
+3. Fund your account via [Stellar Friendbot](https://friendbot.stellar.org)
+4. Click **Connect Freighter** in the app
+
+---
+
+## 📁 Project Structure
+
+```
+stellaryield/
+├── Cargo.toml                        # Workspace root
+├── contracts/
+│   ├── liquidity-pool/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       ├── lib.rs                # LiquidityPool AMM contract
+│   │       └── test.rs               # 5 integration tests
+│   └── lp-token/
+│       ├── Cargo.toml
+│       └── src/
+│           └── lib.rs                # SEP-41 LP token contract
+├── frontend/
+│   ├── package.json
+│   ├── src/
+│   │   ├── app/                      # Next.js pages + layout
+│   │   ├── components/               # UI components
+│   │   │   ├── ConnectWallet.tsx
+│   │   │   ├── PoolDashboard.tsx
+│   │   │   ├── DepositForm.tsx
+│   │   │   ├── WithdrawForm.tsx
+│   │   │   ├── SwapForm.tsx
+│   │   │   └── TransactionStatus.tsx
+│   │   ├── hooks/                    # React hooks
+│   │   │   ├── useWallet.ts
+│   │   │   ├── usePoolState.ts
+│   │   │   └── useContractCall.ts
+│   │   └── lib/                      # Soroban integration
+│   │       ├── stellar.ts
+│   │       ├── contracts.ts
+│   │       └── constants.ts
+├── scripts/
+│   ├── deploy.sh                     # Contract deployment
+│   └── setup-tokens.sh               # Test token setup
+├── docs/
+│   └── test-results.png              # Test output screenshot
+└── README.md
 ```
 
 ---
 
-## Contract Addresses (Testnet)
+## 🔧 How It Works
 
-| Contract | Address | Deploy Tx |
-|----------|---------|-----------|
-| LiquidityPool | `CDTCXEBBGHFPEN3S2NBHZZ2VJW4NASKERLGFSGM47NLQLXCTRYFEDLOC` | [e8bc2a8b](https://stellar.expert/explorer/testnet/tx/e8bc2a8bba92114615700968bb525acaa1a5ffed82e0d803831a1f7038f1fb04) |
-| LPToken (syLP) | `CCCCGE7RE2IEQ6CRVHCCENWPWKVG4U6NFCTANMLVVWWH2MJYGJOUUM5M` | [ad246992](https://stellar.expert/explorer/testnet/tx/ad2469924e2781fce1f8dc8488ea48740503ae26fe9d108815bdb5f599950720) |
-| Token A (USDC) | `CBVQFR5YF5KNM26JVOYIEGPC6NN3VPS2M7QS7GM2PBJ7G32DXEEKFA2V` | [97b222c7](https://stellar.expert/explorer/testnet/tx/97b222c7ad4a93a409e99b0a9cdeedb8e2bdf2a937300c14b9d7d8f9aca51c95) |
-| Token B (XLM) | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` | (pre-existing SAC) |
+### AMM Formula
 
----
+The pool uses the **constant product formula**: `x × y = k`
 
-## Testing
+When a user swaps Token A for Token B:
+1. Fee is deducted from input: `amount_after_fee = input × (10000 - 30) / 10000`
+2. Output is calculated: `output = reserve_B × amount_after_fee / (reserve_A + amount_after_fee)`
+3. The invariant `k` never decreases — fees accumulate in the pool for LP holders
 
-```bash
-# Run all contract tests
-cargo test
+### LP Share Calculation
 
-# Run a specific test
-cargo test test_swap_with_fee -- --nocapture
-```
+- **First deposit**: `shares = √(amount_A × amount_B)` (geometric mean)
+- **Subsequent deposits**: `shares = min(amount_A × total / reserve_A, amount_B × total / reserve_B)`
 
-### Test coverage
+### Fee Model
 
-| Test | Description |
-|------|-------------|
-| `test_pool_initialization` | Reserves = 0, total shares = 0 after init |
-| `test_deposit_mints_lp_shares` | First deposit mints `sqrt(a*b)` shares |
-| `test_swap_with_fee` | Output matches quote, k doesn't decrease |
-| `test_withdraw_proportional` | Half shares → half reserves |
-| `test_swap_slippage_protection` | Panics when min_out unachievable |
-| `test_multiple_deposits` | Second depositor gets proportional shares |
-| `test_swap_updates_price` | Price changes after large swap |
+- Trading fee: **30 basis points (0.3%)** per swap
+- Fees stay in the pool as additional reserves
+- LP holders earn proportional to their share when they withdraw
 
 ---
 
-## AMM Math
+## 📝 Contract Interface
 
-**Constant product**: `reserve_a × reserve_b = k`
+### LiquidityPool
 
-**Swap formula** (selling A for B):
-```
-amount_in_after_fee = amount_in × (10000 - fee_bps) / 10000
-amount_out = reserve_b × amount_in_after_fee / (reserve_a + amount_in_after_fee)
-```
+| Function | Description |
+|----------|-------------|
+| `initialize(admin, token_a, token_b, lp_token, fee_bps)` | Set up the pool |
+| `deposit(depositor, amount_a, amount_b) → shares` | Add liquidity |
+| `withdraw(withdrawer, shares) → (amount_a, amount_b)` | Remove liquidity |
+| `swap(user, sell_a, amount_in, min_out) → amount_out` | Execute a swap |
+| `get_reserves() → (reserve_a, reserve_b)` | View reserves |
+| `get_price() → price` | View current price |
+| `quote_swap(sell_a, amount_in) → amount_out` | Preview swap output |
 
-**LP share minting**:
-- First deposit: `shares = sqrt(amount_a × amount_b)`
-- Subsequent: `shares = min(amount_a × total / reserve_a, amount_b × total / reserve_b)`
+### LPToken (SEP-41)
+
+| Function | Description |
+|----------|-------------|
+| `mint(to, amount)` | Mint LP tokens (pool only) |
+| `burn(from, amount)` | Burn LP tokens (pool only) |
+| `transfer(from, to, amount)` | Transfer tokens |
+| `balance(address) → amount` | Check balance |
 
 ---
 
-## License
+## 🧪 Test Coverage
 
-MIT
+| Test | What It Verifies |
+|------|-----------------|
+| `test_pool_initialization` | Pool starts with zero reserves and zero shares |
+| `test_deposit_mints_lp_shares` | First deposit uses √(a×b), reserves update, LP tokens minted |
+| `test_swap_with_fee` | Output matches quote, fee deducted, k invariant holds |
+| `test_withdraw_proportional` | Half shares = half tokens returned, LP burned |
+| `test_swap_slippage_protection` | Panics when min_out exceeds possible output |
+
+---
+
+## 👤 Author
+
+**priaaa29** — [GitHub](https://github.com/priaaa29)
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License.
